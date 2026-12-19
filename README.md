@@ -65,6 +65,18 @@ Set `TELEGRAM_BOT_TOKEN` to enable Telegram pairing. Do not copy or publish file
 
 Railway health checks use `/healthz`. For Railway, deploy the repository root, generate a public domain, and attach a persistent volume mounted at `/app/session`. Render configuration declares a persistent disk at the same path. The bot and portal are one process, so run one replica.
 
+### Pterodactyl Panel
+
+The exportable Node.js 22 egg is `pterodactyl/egg-kandala-tech-ultimate-bot.json`.
+
+1. In the Panel, import the egg under **Admin → Nests**, then create a server using its Node.js 22 image.
+2. Allocate a port to the server and allow that allocation through the host firewall. The portal listens on Pterodactyl's `SERVER_PORT` automatically; do not override `PORT` unless you set it to the same allocated port.
+3. Upload the project files (including `package.json` and `package-lock.json`) into the server root using the Panel's SFTP credentials. Do not upload `.env`, `node_modules`, or WhatsApp session credentials.
+4. Configure `OWNER_NUMBERS` and `MODE=private` in the server's environment. Keep `SESSION_DIR=/home/container/session` so the session and bot settings remain in the server's persistent directory.
+5. Start the server. The egg installs locked production dependencies with `npm ci --omit=dev` when needed, then starts the bot and portal. Open `http://<server-address>:<allocated-port>/` to use the pairing portal; `/healthz` is the health endpoint.
+
+The server directory is preserved across restarts, but include `session/` in Pterodactyl backups to protect linked credentials and settings. Restrict panel/SFTP access: the session directory grants access to the linked WhatsApp account.
+
 ## API-backed commands
 
 Download, AI, image, document, and related provider-backed commands require a compatible service configured through `API_BASE`/`API_KEY` or `AI_BASE`/`AI_KEY`. No provider is bundled or implied. Commands report that the provider is unconfigured when required.

@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { createPortalServer } from '../server.js';
+import { createPortalServer, getPortalPort } from '../server.js';
+
+test('uses the Pterodactyl server allocation when PORT is not explicitly set', () => {
+  assert.equal(getPortalPort({ PORT: '', SERVER_PORT: '24567' }), 24567);
+  assert.equal(getPortalPort({ PORT: '4567', SERVER_PORT: '24567' }), 4567);
+  assert.equal(getPortalPort({}), 3000);
+});
 
 async function startServer(t, options) {
   const server = createPortalServer(options);

@@ -1,7 +1,7 @@
 /**
  * BLACK SHADOW — central configuration.
  * Every value can be overridden with an environment variable so the same
- * image can be deployed to Railway, Heroku, Koyeb or Render.
+ * application can be deployed to Railway, Render, Pterodactyl, or a VPS.
  */
 const env = process.env;
 
@@ -17,7 +17,7 @@ export default {
   prefix: env.PREFIX || '.',
   mode: (env.MODE || 'public').toLowerCase(),
   version: env.VERSION || 'v1.0.0',
-  platform: env.PLATFORM || 'Railway',
+  platform: env.PLATFORM || 'Pterodactyl',
   timezone: env.TZ || 'Africa/Nairobi',
 
   // Session storage
@@ -46,5 +46,5 @@ export default {
   maxWarn: Number(env.MAX_WARN || 3),
 
   webPortal: env.WEB_PORTAL || '',
-  repoUrl: env.REPO_URL || 'https://github.com/andrewkandala732-cyber/BLACK-SHADOW-',
+  repoUrl: env.REPO_URL || 'https://github.com/kandala20/BLACK-SHADOW-',
 };

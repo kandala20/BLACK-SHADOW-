@@ -1,0 +1,149 @@
+{
+  "_comment": "Import this egg into Pterodactyl Panel, create a Node.js server with it, then upload the project files through SFTP.",
+  "meta": {
+    "version": "PTDL_v2",
+    "update_url": null
+  },
+  "name": "KANDALA TECH Ultimate Bot",
+  "author": "kandala20",
+  "description": "Node.js 22 Baileys bot and pairing portal. Upload project files using the server SFTP details after creating the server.",
+  "features": [],
+  "docker_images": {
+    "Node.js 22": "ghcr.io/parkervcp/yolks:nodejs_22"
+  },
+  "file_denylist": [],
+  "startup": "if [ ! -d node_modules ]; then npm ci --omit=dev; fi; npm start",
+  "config": {
+    "files": "{}",
+    "startup": {
+      "done": "[portal] pairing site listening on port"
+    },
+    "stop": "^C"
+  },
+  "scripts": {
+    "installation": {
+      "script": "#!/bin/bash\ncd /mnt/server\nif [ -f package-lock.json ]; then\n  npm ci --omit=dev\nelse\n  echo 'Project files are not uploaded yet; dependencies will install on first startup.'\nfi\n",
+      "container": "ghcr.io/parkervcp/yolks:nodejs_22",
+      "entrypoint": "bash"
+    }
+  },
+  "variables": [
+    {
+      "name": "Bot name",
+      "description": "Name shown by the bot and portal.",
+      "env_variable": "BOT_NAME",
+      "default_value": "KANDALA TECH ULTIMATE BOT",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:80"
+    },
+    {
+      "name": "Owner name",
+      "description": "Owner name shown in the menu.",
+      "env_variable": "OWNER_NAME",
+      "default_value": "KANDALA TECH",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:80"
+    },
+    {
+      "name": "Owner numbers",
+      "description": "Comma-separated international phone numbers, digits only.",
+      "env_variable": "OWNER_NUMBERS",
+      "default_value": "254743760083",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string"
+    },
+    {
+      "name": "Mode",
+      "description": "Use private to restrict normal commands to owners.",
+      "env_variable": "MODE",
+      "default_value": "private",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|in:public,private"
+    },
+    {
+      "name": "Command prefix",
+      "description": "Default command prefix.",
+      "env_variable": "PREFIX",
+      "default_value": ".",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:2"
+    },
+    {
+      "name": "Timezone",
+      "description": "Timezone used in menu dates.",
+      "env_variable": "TZ",
+      "default_value": "Africa/Nairobi",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string"
+    },
+    {
+      "name": "Platform label",
+      "description": "Platform name displayed in the menu.",
+      "env_variable": "PLATFORM",
+      "default_value": "Pterodactyl",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string|max:40"
+    },
+    {
+      "name": "Persistent session directory",
+      "description": "Keep this inside the server directory so Pterodactyl backups include session and bot settings.",
+      "env_variable": "SESSION_DIR",
+      "default_value": "/home/container/session",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "required|string"
+    },
+    {
+      "name": "Telegram bot token",
+      "description": "Optional Telegram pairing bot token. Keep it private.",
+      "env_variable": "TELEGRAM_BOT_TOKEN",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string"
+    },
+    {
+      "name": "API base URL",
+      "description": "Optional compatible API provider for provider-backed commands.",
+      "env_variable": "API_BASE",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string"
+    },
+    {
+      "name": "API key",
+      "description": "Optional API provider key. Keep it private.",
+      "env_variable": "API_KEY",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string"
+    },
+    {
+      "name": "AI base URL",
+      "description": "Optional OpenAI-compatible AI provider URL.",
+      "env_variable": "AI_BASE",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string"
+    },
+    {
+      "name": "AI key",
+      "description": "Optional AI provider key. Keep it private.",
+      "env_variable": "AI_KEY",
+      "default_value": "",
+      "user_viewable": true,
+      "user_editable": true,
+      "rules": "nullable|string"
+    }
+  ]
+}

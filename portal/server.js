@@ -139,12 +139,16 @@ export function createPortalServer({
 }
 
 export function startPortalServer() {
-  const port = Number(process.env.PORT || 3000);
+  const port = getPortalPort();
   const server = createPortalServer();
   server.listen(port, '0.0.0.0', () => {
     console.log(`[portal] pairing site listening on port ${port}`);
   });
   return server;
+}
+
+export function getPortalPort(env = process.env) {
+  return Number(env.PORT || env.SERVER_PORT || 3000);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
