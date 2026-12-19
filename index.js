@@ -18,6 +18,8 @@ import { startTelegramBot } from './lib/telegram.js';
 import { startPortalServer } from './portal/server.js';
 import { getSocket, initializeStore, setSocket } from './lib/store.js';
 import { jidToNumber } from './lib/utils.js';
+import { getBotReconnectPlan } from './lib/pairing-reconnect.js';
+import { clearBaileysAuthFiles } from './lib/auth-state.js';
 import { commandCount, reloadCommandModules } from './commands/index.js';
 
 const logger = pino({ level: process.env.LOG_LEVEL || 'silent' });
@@ -28,6 +30,8 @@ const usePairingCode = Boolean(config.pairPhone);
 let codeRequested = false;
 let isConnected = false;
 let reconnectTimer = null;
+let expiredCodeRetries = 0;
+let sessionDirOverride = null;
 
 async function resolveVersion() {
   try {
@@ -39,7 +43,7 @@ async function resolveVersion() {
 }
 
 async function start() {
-  const sessionDir = await findLatestPairedSession() || config.sessionDir;
+  const sessionDir = sessionDirOverride || await findLatestPairedSession() || config.sessionDir;
   const { state, saveCreds } = await useMultiFileAuthState(sessionDir);
   const version = await resolveVersion();
 
@@ -95,6 +99,8 @@ async function start() {
     if (connection === 'open') {
       isConnected = true;
       codeRequested = false; // Connected, reset for next time
+      expiredCodeRetries = 0;
+      sessionDirOverride = null;
       console.log('STATUS: ONLINE');
       console.log(`OWNER: ${config.ownerName}`);
       console.log(`MODE: ${config.mode.toUpperCase()}`);
@@ -105,39 +111,34 @@ async function start() {
     if (connection === 'close') {
       if (getSocket() !== sock) return;
       const statusCode = lastDisconnect?.error?.output?.statusCode;
-      const loggedOut = statusCode === DisconnectReason.loggedOut;
       isConnected = false;
       console.log(`[${config.botName}] connection closed (${statusCode ?? 'unknown'})`);
 
-      // FIX 2: Do not restart while we are still waiting to link
-      // If a code was already requested and we are not connected, wait 1 minute, do not request a new code
-      if (loggedOut) {
+      const reconnectPlan = getBotReconnectPlan(statusCode, codeRequested, expiredCodeRetries);
+      if (reconnectPlan.action === 'stop') {
         console.log('Session logged out. Delete the session folder and pair again.');
         codeRequested = false;
         isConnected = false;
         return;
       }
 
-      if (codeRequested && !isConnected) {
-        console.log('Waiting for pairing to finish, NOT restarting socket...');
-        // Do not restart, wait for the user to finish entering the code
-        // If after 2 minutes there is still no link, then restart and request a new code
-        if (reconnectTimer) clearTimeout(reconnectTimer);
-        reconnectTimer = setTimeout(() => {
-          console.log('Pairing timeout, resetting to request new code...');
-          codeRequested = false;
-          start().catch((err) => console.error('Reconnect failed:', err?.message));
-        }, 120000); // 2 minutes
-        return;
+      if (reconnectPlan.action === 'fresh-code') {
+        console.log('Pairing code expired or was rejected; resetting only WhatsApp auth files and requesting a fresh code...');
+        await clearBaileysAuthFiles(config.sessionDir);
+        expiredCodeRetries += 1;
+        codeRequested = false;
+        sessionDirOverride = config.sessionDir;
+      } else if (codeRequested) {
+        console.log(
+          statusCode === DisconnectReason.restartRequired
+            ? 'WhatsApp requested the normal pairing restart; reconnecting without changing the displayed code...'
+            : 'Pairing code is still active; reconnecting without requesting a new code...',
+        );
       }
-
-      // If we were already connected and then disconnected, restart after 10 seconds (not 3)
-      if (!loggedOut) {
-        if (reconnectTimer) clearTimeout(reconnectTimer);
-        reconnectTimer = setTimeout(() => {
-          start().catch((err) => console.error('Reconnect failed:', err?.message));
-        }, 10000);
-      }
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(() => {
+        start().catch((err) => console.error('Reconnect failed:', err?.message));
+      }, reconnectPlan.delayMs);
     }
   });
 

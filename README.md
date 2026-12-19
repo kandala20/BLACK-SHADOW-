@@ -70,6 +70,8 @@ The root service serves the pairing portal and health endpoint. Deploy one persi
 
 Set `TELEGRAM_BOT_TOKEN` to enable Telegram pairing. Do not copy or publish files from the session volume: they contain credentials for the linked WhatsApp account.
 
+Baileys may close a socket with status `515` immediately after issuing a phone-number pairing code. This is a normal restart-required signal, not a reason to wait two minutes or delete the session. The bot reconnects promptly while preserving the displayed code. If WhatsApp reports `401` before pairing completes, the terminal flow clears only stale auth files and requests a fresh code (up to three retries); the web portal marks that request failed so the user can request another code.
+
 Railway health checks use `/healthz`. For Railway, deploy the repository root, generate a public domain, and attach a persistent volume mounted at `/app/session`. Render configuration declares a persistent disk at the same path. The bot and portal are one process, so run one replica.
 
 The deploy buttons above create the initial service only. Set `MODE=private`, check `OWNER_NUMBERS`, expose the service's assigned `PORT`, and configure persistent storage before relying on session recovery. Railway and Render support persistent disks/volumes as described below. Heroku dyno filesystems are ephemeral: its button can deploy the app, but WhatsApp sessions and settings may be lost on dyno replacement unless you provide persistent storage; do not treat Heroku as a persistent-session host by default.
