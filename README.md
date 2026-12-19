@@ -1,5 +1,10 @@
 # KANDALA TECH® ULTIMATE BOT
 
+[![Deploy on Railway](https://railway.com/button.svg)](https://railway.com/new?repo=kandala20/BLACK-SHADOW-)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/kandala20/BLACK-SHADOW-)
+[![Deploy to Koyeb](https://www.koyeb.com/static/images/deploy/button.svg)](https://app.koyeb.com/deploy?type=git&repository=github.com/kandala20/BLACK-SHADOW-&branch=main&name=kandala-tech-bot)
+[![Deploy to Heroku](https://www.herokucdn.com/deploy/button.svg)](https://www.heroku.com/deploy?template=https://github.com/kandala20/BLACK-SHADOW-)
+
 Node.js and Baileys WhatsApp bot maintained by KANDALA TECH. Commands are organized as modules in `commands/`, loaded and validated automatically at startup, and grouped by category in the image menu. The project keeps real implemented commands and reports when optional API-backed commands are not configured; it does not pad the catalog with placeholder commands.
 
 ## Run locally
@@ -61,9 +66,13 @@ Owner announcements are sent only to chats that explicitly opt in with `.broadca
 
 The root service serves the pairing portal and health endpoint. Deploy one persistent service replica and mount a Railway Volume at `/app/session` (or set `SESSION_DIR` to the mount path). Pairing sessions, bot settings, custom commands, plugin manifests, and menu images are stored on that volume. Pairing sessions created by the web portal are kept under the volume's `pair/` directory and the newest registered session is restored on restart. The browser portal and Telegram pairing bot do not require a redeploy for each pairing request.
 
+**Deploy once, then share the portal URL.** After the first deployment is healthy, open the service's public root URL and share it with people who need to link. Each person requests a pairing code on that page; linking additional numbers does not require another deployment. Keep one running replica: pairing requests are coordinated in that process, and the most recently linked session becomes the bot's active WhatsApp account. Pairing a number links its WhatsApp account to this bot, so only share the portal with people who understand and authorize that access.
+
 Set `TELEGRAM_BOT_TOKEN` to enable Telegram pairing. Do not copy or publish files from the session volume: they contain credentials for the linked WhatsApp account.
 
 Railway health checks use `/healthz`. For Railway, deploy the repository root, generate a public domain, and attach a persistent volume mounted at `/app/session`. Render configuration declares a persistent disk at the same path. The bot and portal are one process, so run one replica.
+
+The deploy buttons above create the initial service only. Set `MODE=private`, check `OWNER_NUMBERS`, expose the service's assigned `PORT`, and configure persistent storage before relying on session recovery. Railway and Render support persistent disks/volumes as described below. Heroku dyno filesystems are ephemeral: its button can deploy the app, but WhatsApp sessions and settings may be lost on dyno replacement unless you provide persistent storage; do not treat Heroku as a persistent-session host by default.
 
 ### Pterodactyl Panel
 

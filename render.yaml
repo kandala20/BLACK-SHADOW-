@@ -11,6 +11,20 @@ services:
       mountPath: /app/session
       sizeGB: 1
     envVars:
+      - key: BOT_NAME
+        value: KANDALA TECH ULTIMATE BOT
+      - key: OWNER_NAME
+        value: KANDALA TECH
+      - key: OWNER_NUMBERS
+        value: 254743760083
+      - key: MODE
+        value: private
+      - key: PREFIX
+        value: .
+      - key: TZ
+        value: Africa/Nairobi
+      - key: PLATFORM
+        value: Render
       - key: SESSION_DIR
         value: /app/session
       - key: TELEGRAM_BOT_TOKEN

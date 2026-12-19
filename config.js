@@ -17,7 +17,7 @@ export default {
   prefix: env.PREFIX || '.',
   mode: (env.MODE || 'public').toLowerCase(),
   version: env.VERSION || 'v1.0.0',
-  platform: env.PLATFORM || 'Pterodactyl',
+  platform: env.PLATFORM || 'Node.js',
   timezone: env.TZ || 'Africa/Nairobi',
 
   // Session storage
