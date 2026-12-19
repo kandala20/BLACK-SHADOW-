@@ -31,6 +31,7 @@ let codeRequested = false;
 let isConnected = false;
 let reconnectTimer = null;
 let expiredCodeRetries = 0;
+let reconnectAttempts = 0;
 let sessionDirOverride = null;
 
 async function resolveVersion() {
@@ -60,8 +61,12 @@ async function start() {
     generateHighQualityLinkPreview: true,
   });
 
+  let hasRegisteredCredentials = state.creds.registered;
   setSocket(sock);
-  sock.ev.on('creds.update', saveCreds);
+  sock.ev.on('creds.update', async () => {
+    hasRegisteredCredentials = state.creds.registered;
+    await saveCreds();
+  });
 
   sock.ev.on('connection.update', async (update) => {
     const { connection, lastDisconnect, qr } = update;
@@ -100,6 +105,7 @@ async function start() {
       isConnected = true;
       codeRequested = false; // Connected, reset for next time
       expiredCodeRetries = 0;
+      reconnectAttempts = 0;
       sessionDirOverride = null;
       console.log('STATUS: ONLINE');
       console.log(`OWNER: ${config.ownerName}`);
@@ -114,7 +120,13 @@ async function start() {
       isConnected = false;
       console.log(`[${config.botName}] connection closed (${statusCode ?? 'unknown'})`);
 
-      const reconnectPlan = getBotReconnectPlan(statusCode, codeRequested, expiredCodeRetries);
+      const reconnectPlan = getBotReconnectPlan(
+        statusCode,
+        codeRequested,
+        expiredCodeRetries,
+        reconnectAttempts,
+        hasRegisteredCredentials,
+      );
       if (reconnectPlan.action === 'stop') {
         console.log('Session logged out. Delete the session folder and pair again.');
         codeRequested = false;
@@ -122,8 +134,8 @@ async function start() {
         return;
       }
 
-      if (reconnectPlan.action === 'fresh-code') {
-        console.log('Pairing code expired or was rejected; resetting only WhatsApp auth files and requesting a fresh code...');
+      if (reconnectPlan.action === 'refresh-pairing') {
+        console.log('Unregistered pairing expired; resetting WhatsApp auth files and showing a fresh pairing method...');
         await clearBaileysAuthFiles(config.sessionDir);
         expiredCodeRetries += 1;
         codeRequested = false;
@@ -135,10 +147,8 @@ async function start() {
             : 'Pairing code is still active; reconnecting without requesting a new code...',
         );
       }
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-      reconnectTimer = setTimeout(() => {
-        start().catch((err) => console.error('Reconnect failed:', err?.message));
-      }, reconnectPlan.delayMs);
+      reconnectAttempts += 1;
+      scheduleReconnect(reconnectPlan.delayMs, `WhatsApp disconnected (${statusCode ?? 'unknown'})`);
     }
   });
 
@@ -155,6 +165,28 @@ async function start() {
   return sock;
 }
 
+function scheduleReconnect(delayMs, reason) {
+  if (reconnectTimer) clearTimeout(reconnectTimer);
+  console.log(`[reconnect] ${reason}; retrying in ${delayMs}ms.`);
+  reconnectTimer = setTimeout(async () => {
+    reconnectTimer = null;
+    try {
+      await start();
+    } catch (error) {
+      reconnectAttempts += 1;
+      console.error('[reconnect] startup failed:', error?.message);
+      const retryPlan = getBotReconnectPlan(
+        undefined,
+        codeRequested,
+        expiredCodeRetries,
+        reconnectAttempts,
+        true,
+      );
+      scheduleReconnect(retryPlan.delayMs, 'startup retry');
+    }
+  }, delayMs);
+}
+
 process.on('pairing:linked', (sock) => {
   setSocket(sock);
   isConnected = true;
@@ -168,10 +200,15 @@ process.on('pairing:linked', (sock) => {
 
 process.on('pairing:disconnected', () => {
   isConnected = false;
-  if (reconnectTimer) clearTimeout(reconnectTimer);
-  reconnectTimer = setTimeout(() => {
-    start().catch((err) => console.error('Reconnect failed:', err?.message));
-  }, 10000);
+  reconnectAttempts += 1;
+  const retryPlan = getBotReconnectPlan(
+    undefined,
+    false,
+    expiredCodeRetries,
+    reconnectAttempts,
+    true,
+  );
+  scheduleReconnect(retryPlan.delayMs, 'active WhatsApp socket disconnected');
 });
 
 if (wantsPairFlag && !config.pairPhone) {
