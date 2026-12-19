@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: black-shadow
+    runtime: docker
+    plan: starter
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    disk:
+      name: black-shadow-session
+      mountPath: /app/session
+      sizeGB: 1
+    envVars:
+      - key: SESSION_DIR
+        value: /app/session
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false

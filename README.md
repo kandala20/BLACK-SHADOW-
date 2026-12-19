@@ -1,0 +1,70 @@
+# KANDALA TECH® ULTIMATE BOT
+
+Node.js and Baileys WhatsApp bot maintained by KANDALA TECH. Commands are organized as modules in `commands/`, loaded and validated automatically at startup, and grouped by category in the image menu. The project keeps real implemented commands and reports when optional API-backed commands are not configured; it does not pad the catalog with placeholder commands.
+
+## Run locally
+
+Requires Node.js 22 or later.
+
+```sh
+npm ci
+npm test
+npm start
+```
+
+`.env.example` documents supported variables; the application does not load `.env` files automatically. Set variables in your shell or hosting dashboard. Set `OWNER_NUMBERS` to comma-separated digits-only international numbers. The default owner is `254743760083`. Set `MODE=private` to limit regular commands to configured owners. Prefix, timezone, API providers, and session path are environment-configurable.
+
+## Add trusted command modules
+
+Create a JavaScript module in `commands/` and export a default object with a category and commands:
+
+```js
+export default {
+  category: 'EXAMPLE',
+  commands: {
+    hello: {
+      description: 'Reply with a greeting',
+      usage: 'hello',
+      run: async ({ reply }) => reply('Hello!'),
+    },
+  },
+};
+```
+
+The loader imports `.js` modules from this directory, checks command and alias names for collisions, and registers them at startup. Owner command `.reloadplugins` reloads these trusted files. As with any server-side JavaScript, files placed in `commands/` are trusted code and must be reviewed before deployment.
+
+### Response-only plugins from WhatsApp
+
+`.install`, `.addplugin`, and `.updateplugin` accept a replied-to JSON manifest with a name, description, and commands containing a name, description, and static response. Example:
+
+```json
+{
+  "name": "greetings",
+  "description": "Simple greetings",
+  "commands": [
+    { "name": "hello", "description": "Say hello", "response": "Hello, {user}!" }
+  ]
+}
+```
+
+These manifests can only register text responses; they cannot run JavaScript, access files, call APIs, or execute commands. Executable `.js` files received in chats are deliberately rejected: static scans do not safely sandbox arbitrary code. Use `.plugins`, `.plugininfo`, `.delplugin`, `.cmds`, `.addcmd name | response`, and `.delcmd` to manage installed manifests and text-only commands.
+
+## Menu and group moderation
+
+The `.menu` command shows the category menu with a generated image. Owners can reply to a photo with `.setmenuimage` (`.setmenupic` alias) to save a PNG, JPEG, or WebP menu image under `SESSION_DIR`; `.delmenuimage` restores the generated image. `.settheme` supports `black-gold`, `black-silver`, `purple-neon`, `cyber`, and `eagle`. `.setmenutext` sets a short caption line and `.resetmenu` clears menu customizations.
+
+Group admins can enable `.antilink on` and `.antispam on`. Link removal and spam deletion require the bot to have permission to delete group messages. Group configuration and warning counts are stored persistently. Welcome and goodbye messages can be toggled and edited with `.welcome`, `.goodbye`, `.setwelcome`, and `.setgoodbye`.
+
+Owner announcements are sent only to chats that explicitly opt in with `.broadcastoptin`; chats can leave with `.broadcastoptout`.
+
+## Pairing and persistent storage
+
+The root service serves the pairing portal and health endpoint. Deploy one persistent service replica and mount a Railway Volume at `/app/session` (or set `SESSION_DIR` to the mount path). Pairing sessions, bot settings, custom commands, plugin manifests, and menu images are stored on that volume. Pairing sessions created by the web portal are kept under the volume's `pair/` directory and the newest registered session is restored on restart. The browser portal and Telegram pairing bot do not require a redeploy for each pairing request.
+
+Set `TELEGRAM_BOT_TOKEN` to enable Telegram pairing. Do not copy or publish files from the session volume: they contain credentials for the linked WhatsApp account.
+
+Railway health checks use `/healthz`. For Railway, deploy the repository root, generate a public domain, and attach a persistent volume mounted at `/app/session`. Render configuration declares a persistent disk at the same path. The bot and portal are one process, so run one replica.
+
+## API-backed commands
+
+Download, AI, image, document, and related provider-backed commands require a compatible service configured through `API_BASE`/`API_KEY` or `AI_BASE`/`AI_KEY`. No provider is bundled or implied. Commands report that the provider is unconfigured when required.
