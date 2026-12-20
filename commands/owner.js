@@ -1,5 +1,12 @@
 import config from '../config.js';
-import { getBroadcastOptIns, getSettings, setSetting, uptimeSeconds } from '../lib/store.js';
+import {
+  createConfigurationBackup,
+  exportSafeSettings,
+  getBroadcastOptIns,
+  getSettings,
+  setSetting,
+  uptimeSeconds,
+} from '../lib/store.js';
 import { formatUptime, jidToNumber } from '../lib/utils.js';
 
 export default {
@@ -23,6 +30,7 @@ export default {
       run: async ({ reply, args }) => {
         const next = args[0];
         if (!next || next.length > 2) return reply('Usage: setprefix .');
+        config.prefix = next;
         setSetting('prefix', next);
         reply(`Prefix set to [${next}].`);
       },
@@ -212,11 +220,26 @@ export default {
     setstatus: {
       description: 'Post a text status',
       usage: 'setstatus <text>',
+      aliases: ['textstatus', 'tostatus'],
       ownerOnly: true,
       run: async ({ sock, reply, query }) => {
         if (!query) return reply('Usage: setstatus <text>');
         await sock.sendMessage('status@broadcast', { text: query });
         reply('Status posted.');
+      },
+    },
+    devicestatus: {
+      description: 'Show authorized WhatsApp device and runtime status',
+      usage: 'devicestatus',
+      ownerOnly: true,
+      run: async ({ sock, reply }) => {
+        await reply([
+          `Device number: ${jidToNumber(sock.user?.id) || '—'}`,
+          `Linked device: ${sock.user?.lid ? 'yes' : 'single-device/unknown'}`,
+          `Runtime: ${process.platform} ${process.arch}`,
+          `Node: ${process.version}`,
+          `Uptime: ${formatUptime(uptimeSeconds())}`,
+        ].join('\n'));
       },
     },
     sessions: {
@@ -251,11 +274,30 @@ export default {
         ),
     },
     backup: {
-      description: 'Show the session backup location',
+      description: 'Create a timestamped configuration backup',
       usage: 'backup',
       ownerOnly: true,
-      run: async ({ reply }) =>
-        reply(`Session folder: ${config.sessionDir}\nCopy it to keep the login alive.`),
+      run: async ({ reply }) => {
+        try {
+          const backup = createConfigurationBackup();
+          await reply([
+            `Configuration backup created: ${backup.backupFile}`,
+            `Session folder: ${config.sessionDir}`,
+            `Retained backups: ${backup.backupCount}`,
+          ].join('\n'));
+        } catch (error) {
+          await reply(`Could not create backup: ${error.message}`);
+        }
+      },
+    },
+    exportsafe: {
+      description: 'Export non-secret bot configuration as JSON',
+      usage: 'exportsafe',
+      aliases: ['exportsettings'],
+      ownerOnly: true,
+      run: async ({ reply }) => {
+        await reply(JSON.stringify(exportSafeSettings(), null, 2));
+      },
     },
     clearcache: {
       description: 'Clear the in-memory cache',

@@ -10,9 +10,87 @@ function mentionList(participants) {
   return participants.map((p) => p.id);
 }
 
+function protectionToggle(setting, description) {
+  return {
+    description,
+    usage: `${setting} on|off`,
+    aliases: [`${setting}-toggle`],
+    adminOnly: true,
+    groupOnly: true,
+    run: async ({ from, reply, args }) => {
+      if (!['on', 'off'].includes(String(args[0] || '').toLowerCase())) {
+        return reply(`Usage: ${setting} on|off`);
+      }
+      const enabled = String(args[0]).toLowerCase() === 'on';
+      setGroupSetting(from, setting, enabled);
+      await reply(`${description.replace(/^Toggle /, '')} is now ${enabled ? 'enabled' : 'disabled'}.`);
+    },
+  };
+}
+
 export default {
   category: 'ADMIN-CMD',
   commands: {
+    protectionstatus: {
+      description: 'Show every enabled group protection',
+      usage: 'protectionstatus',
+      aliases: ['securitystatus'],
+      adminOnly: true,
+      groupOnly: true,
+      run: async ({ from, reply }) => {
+        const settings = await import('../lib/store.js').then((module) => module.getGroupSettings(from));
+        const enabled = ['antilink', 'antispam', 'antibot', 'antitag', 'antiforward',
+          'antigif', 'antiimage', 'antivideo', 'antiaudio', 'anticontact',
+          'antigroupmention', 'antiviewonce', 'antiforeign', 'antisticker']
+          .filter((name) => settings[name]);
+        await reply(enabled.length ? `Enabled protections:\n${enabled.join('\n')}` : 'No group protections are enabled.');
+      },
+      groupactivity: {
+        description: 'Show group size and admin counts',
+        usage: 'groupactivity',
+        aliases: ['members'],
+        groupOnly: true,
+        run: async ({ sock, from, reply }) => {
+          const metadata = await sock.groupMetadata(from);
+          const participants = metadata.participants || [];
+          const admins = participants.filter((participant) => participant.admin);
+          await reply([
+            `Group: ${metadata.subject || '—'}`,
+            `Members: ${participants.length}`,
+            `Admins: ${admins.length}`,
+            `Description: ${metadata.desc ? `${metadata.desc.slice(0, 160)}${metadata.desc.length > 160 ? '…' : ''}` : '—'}`,
+          ].join('\n'));
+        },
+      },
+      approve: {
+        description: 'Approve join requests in the current group',
+        usage: 'approve',
+        aliases: ['approverequest'],
+        adminOnly: true,
+        groupOnly: true,
+        run: async ({ sock, from, reply }) => {
+          if (typeof sock.groupRequestParticipantsList !== 'function') {
+            return reply('Join-request approval is not available on this connection.');
+          }
+          const requests = await sock.groupRequestParticipantsList(from);
+          if (!requests.length) return reply('There are no pending join requests.');
+          await sock.groupRequestParticipantsUpdate(from, requests.map((request) => request.jid), 'approve');
+          await reply(`Approved ${requests.length} join request(s).`);
+        },
+      },
+    },
+    antibot: protectionToggle('antibot', 'Toggle bot-message filtering'),
+    antitag: protectionToggle('antitag', 'Toggle mass-tag protection'),
+    antiforeign: protectionToggle('antiforeign', 'Toggle protection against non-Kenya phone numbers'),
+    antiforward: protectionToggle('antiforward', 'Toggle forwarded-message protection'),
+    antigif: protectionToggle('antigif', 'Toggle GIF protection'),
+    antiimage: protectionToggle('antiimage', 'Toggle image protection'),
+    antivideo: protectionToggle('antivideo', 'Toggle video protection'),
+    antiaudio: protectionToggle('antiaudio', 'Toggle audio protection'),
+    anticontact: protectionToggle('anticontact', 'Toggle contact-card protection'),
+    antigroupmention: protectionToggle('antigroupmention', 'Toggle group-wide text mention protection'),
+    antiviewonce: protectionToggle('antiviewonce', 'Toggle view-once media protection'),
+    antisticker: protectionToggle('antisticker', 'Toggle sticker protection'),
     tagall: {
       description: 'Mention every member in the group',
       usage: 'tagall [message]',

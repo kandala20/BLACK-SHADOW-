@@ -62,6 +62,77 @@ export default {
         reply(hashWith('sha256', query));
       },
     },
+    base64encode: {
+      description: 'Encode text as Base64',
+      usage: 'base64encode <text>',
+      run: async ({ reply, query }) => {
+        if (!query) return reply('Usage: base64encode <text>');
+        reply(Buffer.from(query, 'utf8').toString('base64'));
+      },
+    },
+    base64decode: {
+      description: 'Decode Base64 text',
+      usage: 'base64decode <text>',
+      run: async ({ reply, query }) => {
+        if (!query) return reply('Usage: base64decode <Base64>');
+        try {
+          const decoded = Buffer.from(query, 'base64').toString('utf8');
+          if (!decoded) throw new Error('Empty result');
+          reply(decoded);
+        } catch {
+          reply('Invalid Base64 input.');
+        }
+      },
+    },
+    urlencode: {
+      description: 'Percent-encode text',
+      usage: 'urlencode <text>',
+      run: async ({ reply, query }) => {
+        if (!query) return reply('Usage: urlencode <text>');
+        reply(encodeURIComponent(query));
+      },
+    },
+    urldecode: {
+      description: 'Decode percent-encoded text',
+      usage: 'urldecode <text>',
+      run: async ({ reply, query }) => {
+        if (!query) return reply('Usage: urldecode <text>');
+        try {
+          reply(decodeURIComponent(query));
+        } catch {
+          reply('Invalid percent-encoded text.');
+        }
+      },
+    },
+    jsonformat: {
+      description: 'Validate and format JSON',
+      usage: 'jsonformat <JSON>',
+      run: async ({ reply, query }) => {
+        if (!query) return reply('Usage: jsonformat {"key":"value"}');
+        try {
+          reply(JSON.stringify(JSON.parse(query), null, 2).slice(0, 3500));
+        } catch {
+          reply('Invalid JSON input.');
+        }
+      },
+    },
+    regexcheck: {
+      description: 'Test a JavaScript regular expression safely',
+      usage: 'regexcheck <pattern> | <text>',
+      run: async ({ reply, query }) => {
+        const separator = query.indexOf('|');
+        if (separator < 1) return reply('Usage: regexcheck <pattern> | <text>');
+        const pattern = query.slice(0, separator).trim();
+        const text = query.slice(separator + 1).trim();
+        try {
+          const regexp = new RegExp(pattern);
+          const match = regexp.exec(text);
+          reply(match ? `Match: ${match[0]}` : 'No match.');
+        } catch (error) {
+          reply(`Invalid regular expression: ${error.message}`);
+        }
+      },
+    },
     random: {
       description: 'Pick a random item from a list',
       usage: 'random a, b, c',

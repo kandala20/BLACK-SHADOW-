@@ -164,6 +164,35 @@ export default {
       usage: 'rules',
       run: async ({ reply }) => reply(RULES),
     },
+    cat: {
+      description: 'Share a cat fact',
+      usage: 'cat',
+      run: async ({ reply }) => {
+        const facts = [
+          'Cats have three eyelids.',
+          'A cat purr occurs around 25–150 Hz.',
+          'Cats spend much of their day resting.',
+        ];
+        await reply(facts[Math.floor(Math.random() * facts.length)]);
+      },
+    },
+    google: {
+      description: 'Create a Google search link',
+      usage: 'google <query>',
+      run: async ({ reply, query }) => {
+        if (!query) return reply('Usage: google <search terms>');
+        await reply(`https://www.google.com/search?q=${encodeURIComponent(query)}`);
+      },
+    },
+    emix: {
+      description: 'Combine two emoji',
+      usage: 'emix <emoji1> <emoji2>',
+      aliases: ['emojimix'],
+      run: async ({ reply, args }) => {
+        if (args.length < 2) return reply('Usage: emix 🔥 💧');
+        await reply(`${args[0]} + ${args[1]} = try searching this combination in a sticker app.`);
+      },
+    },
     about: {
       description: 'About this bot',
       usage: 'about',
@@ -257,7 +286,7 @@ export default {
             `${config.version}`,
             '- Web portal pairing with 8-digit codes',
             '- Telegram device link bot',
-            '- 226 commands across 11 categories',
+            '- 278 registered command names across 18 categories',
             '- Group moderation and text tools',
           ].join('\n'),
         ),
@@ -306,6 +335,20 @@ export default {
       description: 'Show your own WhatsApp id',
       usage: 'myid',
       run: async ({ reply, sender }) => reply(`Your id: ${sender}`),
+    },
+    getpp: {
+      description: 'Show a member’s public profile photo',
+      usage: 'getpp (reply to a member)',
+      run: async ({ sock, from, msg, sender, reply }) => {
+        const context = msg.message?.extendedTextMessage?.contextInfo;
+        const target = context?.participant || sender;
+        try {
+          const url = await sock.profilePictureUrl(target, 'image');
+          await sock.sendMessage(from, { image: { url }, caption: 'Public profile photo' });
+        } catch {
+          await reply('This account has no visible profile photo or it cannot be retrieved.');
+        }
+      },
     },
   },
 };

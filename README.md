@@ -60,6 +60,8 @@ The `.menu` command shows the category menu with a generated image. Owners can r
 
 The command catalog also provides aliases for common names such as `.botinfo`, `.botstatus`, `.all`, `.grouplink`, `.staff`, `.play2`, `.video2`, `.tt`, `.img`, and `.ssweb`. `.inviteinfo` reads metadata from a supplied group invite link; `.wame` creates a WhatsApp chat link. Owners can use `.getsettings`, `.settimezone <IANA timezone>`, `.setownername <name>`, and `.setprofile` (reply to an image); group admins can use `.getgroupdesc`, `.getgroupprofile`, and `.setgroupprofile` (reply to an image). API-backed image, screenshot, news, and download aliases use the existing `API_BASE`/`API_KEY` provider configuration.
 
+New advanced categories include persistent economy (`.balance`, `.daily`, `.work`, `.shop`), local games (`.guessnumber`, `.mathgame`, `.wordguess`, `.hangman`), education (`.studytimer`, `.timetable`, `.quiz`, `.acronyms`), public sports feeds (`.sportz`, `.sportschedule`, `.sportsleagues`, `.sportsnews`), public religion resources (`.quran`, `.bible`, `.dua`), search links (`.search`, `.duckduckgo`), security education and heuristics (`.accountsecurity`, `.recoveryguide`, `.privacycheck`, `.safelink`, `.suspiciouslink`), developer utilities (`.jsonformat`, `.regexcheck`, `.base64encode`, `.base64decode`, `.urlencode`, `.urldecode`), and timestamped configuration backups (`.backup`, `.exportsafe`).
+
 Group admins can enable `.antilink on` and `.antispam on`. Link removal and spam deletion require the bot to have permission to delete group messages. Group configuration and warning counts are stored persistently. Welcome and goodbye messages can be toggled and edited with `.welcome`, `.goodbye`, `.setwelcome`, and `.setgoodbye`.
 
 Owner announcements are sent only to chats that explicitly opt in with `.broadcastoptin`; chats can leave with `.broadcastoptout`.
@@ -95,3 +97,7 @@ The server directory is preserved across restarts, but include `session/` in Pte
 ## API-backed commands
 
 Download, AI, image, document, and related provider-backed commands require a compatible service configured through `API_BASE`/`API_KEY` or `AI_BASE`/`AI_KEY`. No provider is bundled or implied. Commands report that the provider is unconfigured when required.
+
+The public Jikan API is used directly for anime search, ranking, character lookup, scheduling, and recommendations. Public ESPN endpoints are used directly for EPL scores, fixtures, and headlines. Public Quran and Bible endpoints are used by `.quran` and `.bible`. These public integrations do not require API keys, but they depend on third-party availability.
+
+`QR`, WHOIS, RDAP, dictionary, currency, weather, IP lookup, and short-link commands use public endpoints; no credentials are bundled. Providers backed by `API_BASE` should expose compatible routes such as `/download/play`, `/download/ytmp3`, `/download/instagram`, `/anime/waifu`, `/news`, `/tools/image`, `/tools/ocr`, `/tools/tts`, and `/tools/screenshot`. The exact provider contract must match the upstream endpoint you configure.
