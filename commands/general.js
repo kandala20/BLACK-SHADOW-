@@ -122,6 +122,7 @@ export default {
     ping: {
       description: 'Check bot response time',
       usage: 'ping',
+      aliases: ['pinger'],
       run: async ({ reply, latency }) => reply(`Pong! ${latency} ms`),
     },
     alive: {
@@ -133,6 +134,7 @@ export default {
     info: {
       description: 'Show bot information',
       usage: 'info',
+      aliases: ['botinfo'],
       run: async ({ reply }) =>
         reply(
           [
@@ -255,7 +257,7 @@ export default {
             `${config.version}`,
             '- Web portal pairing with 8-digit codes',
             '- Telegram device link bot',
-            '- 194 commands across 10 categories',
+            '- 226 commands across 11 categories',
             '- Group moderation and text tools',
           ].join('\n'),
         ),
@@ -269,6 +271,7 @@ export default {
     status: {
       description: 'Show runtime status',
       usage: 'status',
+      aliases: ['botstatus'],
       run: async ({ reply, sock }) =>
         reply(
           [
@@ -279,9 +282,24 @@ export default {
           ].join('\n'),
         ),
     },
+    inviteinfo: {
+      description: 'Show details for a WhatsApp group invite link',
+      usage: 'inviteinfo https://chat.whatsapp.com/...',
+      run: async ({ sock, reply, args }) => {
+        const match = String(args[0] || '').match(/^https:\/\/chat\.whatsapp\.com\/([a-zA-Z0-9_-]+)$/);
+        if (!match) return reply('Usage: inviteinfo https://chat.whatsapp.com/INVITECODE');
+        const info = await sock.groupGetInviteInfo(match[1]);
+        await reply([
+          `Name: ${info.subject || '—'}`,
+          `Members: ${info.size ?? '—'}`,
+          `Description: ${info.desc || '—'}`,
+        ].join('\n'));
+      },
+    },
     id: {
       description: 'Show the current chat id',
       usage: 'id',
+      aliases: ['getjid'],
       run: async ({ reply, from }) => reply(`Chat id: ${from}`),
     },
     myid: {

@@ -47,16 +47,19 @@ export default {
     waifu: {
       description: 'Send a random waifu image',
       usage: 'waifu',
+      aliases: ['hwaifu'],
       run: imageCommand('/anime/waifu', 'waifu'),
     },
     neko: {
       description: 'Send a random neko image',
       usage: 'neko',
+      aliases: ['hneko'],
       run: imageCommand('/anime/neko', 'neko'),
     },
     husbando: {
       description: 'Send a random husbando image',
       usage: 'husbando',
+      aliases: ['husby'],
       run: imageCommand('/anime/husbando', 'husbando'),
     },
     animequote: {

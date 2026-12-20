@@ -122,6 +122,7 @@ export default {
     image: {
       description: 'Search for an image',
       usage: 'image <query>',
+      aliases: ['img', 'image2'],
       run: apiTool('/tools/image', 'image'),
     },
     resize: {
@@ -185,6 +186,7 @@ export default {
     screenshot: {
       description: 'Take a screenshot of a website',
       usage: 'screenshot <link>',
+      aliases: ['ssweb', 'testsnapshot'],
       run: async ({ reply, args, sock, from }) => {
         const url = args[0];
         if (!url?.startsWith('http')) return reply('Usage: screenshot https://example.com');

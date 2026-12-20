@@ -58,6 +58,8 @@ These manifests can only register text responses; they cannot run JavaScript, ac
 
 The `.menu` command shows the category menu with a generated image. Owners can reply to a photo with `.setmenuimage` (`.setmenupic` alias) to save a PNG, JPEG, or WebP menu image under `SESSION_DIR`; `.delmenuimage` restores the generated image. `.settheme` supports `black-gold`, `black-silver`, `purple-neon`, `cyber`, and `eagle`. `.setmenutext` sets a short caption line and `.resetmenu` clears menu customizations.
 
+The command catalog also provides aliases for common names such as `.botinfo`, `.botstatus`, `.all`, `.grouplink`, `.staff`, `.play2`, `.video2`, `.tt`, `.img`, and `.ssweb`. `.inviteinfo` reads metadata from a supplied group invite link; `.wame` creates a WhatsApp chat link. Owners can use `.getsettings`, `.settimezone <IANA timezone>`, `.setownername <name>`, and `.setprofile` (reply to an image); group admins can use `.getgroupdesc`, `.getgroupprofile`, and `.setgroupprofile` (reply to an image). API-backed image, screenshot, news, and download aliases use the existing `API_BASE`/`API_KEY` provider configuration.
+
 Group admins can enable `.antilink on` and `.antispam on`. Link removal and spam deletion require the bot to have permission to delete group messages. Group configuration and warning counts are stored persistently. Welcome and goodbye messages can be toggled and edited with `.welcome`, `.goodbye`, `.setwelcome`, and `.setgoodbye`.
 
 Owner announcements are sent only to chats that explicitly opt in with `.broadcastoptin`; chats can leave with `.broadcastoptout`.

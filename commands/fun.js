@@ -96,7 +96,7 @@ export default {
   category: 'FUN-CMD',
   commands: {
     joke: { description: 'Tell a joke', usage: 'joke', run: async ({ reply }) => reply(pick(JOKES)) },
-    quote: { description: 'Send an inspiring quote', usage: 'quote', run: async ({ reply }) => reply(pick(QUOTES)) },
+    quote: { description: 'Send an inspiring quote', usage: 'quote', aliases: ['quotes'], run: async ({ reply }) => reply(pick(QUOTES)) },
     fact: { description: 'Share a random fact', usage: 'fact', run: async ({ reply }) => reply(pick(FACTS)) },
     dare: { description: 'Give a dare', usage: 'dare', run: async ({ reply }) => reply(pick(DARES)) },
     truth: { description: 'Ask a truth question', usage: 'truth', run: async ({ reply }) => reply(pick(TRUTHS)) },
@@ -174,6 +174,7 @@ export default {
     pickup: {
       description: 'Send a pickup line',
       usage: 'pickup',
+      aliases: ['flirt', 'pickupline'],
       run: async ({ reply }) => reply(pick(PICKUPS)),
     },
     wouldyourather: {

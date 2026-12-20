@@ -384,6 +384,7 @@ export default {
     news: {
       description: 'Get the latest headlines',
       usage: 'news [topic]',
+      aliases: ['news2'],
       run: async ({ reply, query }) => {
         const data = await apiFetch('/news', { q: query || 'world' });
         const articles = data?.articles || data?.result || [];
@@ -394,6 +395,23 @@ export default {
             .map((a, i) => `${i + 1}. ${a.title}\n${a.url || ''}`)
             .join('\n\n'),
         );
+      },
+    },
+    wame: {
+      description: 'Create a WhatsApp chat link for a phone number',
+      usage: 'wame <international number> [message]',
+      run: async ({ reply, args }) => {
+        const rawNumber = String(args[0] || '');
+        if (!/^\+?[\d\s()-]+$/.test(rawNumber)) {
+          return reply('Usage: wame 254712345678 [message]');
+        }
+        const number = rawNumber.replace(/\D/g, '');
+        if (!/^[1-9]\d{7,14}$/.test(number)) {
+          return reply('Usage: wame 254712345678 [message]');
+        }
+        const message = args.slice(1).join(' ');
+        const link = `https://wa.me/${number}${message ? `?text=${encodeURIComponent(message)}` : ''}`;
+        await reply(link);
       },
     },
   },

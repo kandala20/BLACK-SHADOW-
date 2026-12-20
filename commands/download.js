@@ -39,6 +39,7 @@ export default {
     play: {
       description: 'Search and send a song',
       usage: 'play <song name>',
+      aliases: ['play2'],
       run: mediaCommand('/download/play', 'audio', 'play'),
     },
     song: {
@@ -49,6 +50,7 @@ export default {
     video: {
       description: 'Download a video by name',
       usage: 'video <video name>',
+      aliases: ['video2', 'video3'],
       run: mediaCommand('/download/video', 'video', 'video'),
     },
     ytmp3: {
@@ -64,12 +66,13 @@ export default {
     instagram: {
       description: 'Download an Instagram post or reel',
       usage: 'instagram <link>',
-      aliases: ['ig'],
+      aliases: ['ig', 'igs'],
       run: mediaCommand('/download/instagram', 'video', 'instagram'),
     },
     tiktok: {
       description: 'Download a TikTok video',
       usage: 'tiktok <link>',
+      aliases: ['tt', 'tiktok2'],
       run: mediaCommand('/download/tiktok', 'video', 'tiktok'),
     },
     facebook: {
@@ -92,7 +95,18 @@ export default {
     spotify: {
       description: 'Download a Spotify track',
       usage: 'spotify <link>',
+      aliases: ['spotify2'],
       run: mediaCommand('/download/spotify', 'audio', 'spotify'),
+    },
+    soundcloud: {
+      description: 'Download a SoundCloud track',
+      usage: 'soundcloud <link>',
+      run: mediaCommand('/download/soundcloud', 'audio', 'soundcloud'),
+    },
+    snapchat: {
+      description: 'Download a public Snapchat story or spotlight',
+      usage: 'snapchat <public link>',
+      run: mediaCommand('/download/snapchat', 'video', 'snapchat'),
     },
     lyrics: {
       description: 'Find the lyrics of a song',

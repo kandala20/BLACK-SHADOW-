@@ -16,6 +16,7 @@ export default {
     tagall: {
       description: 'Mention every member in the group',
       usage: 'tagall [message]',
+      aliases: ['all'],
       adminOnly: true,
       groupOnly: true,
       run: async ({ sock, from, reply, query }) => {
@@ -177,6 +178,7 @@ export default {
     groupinfo: {
       description: 'Show group details',
       usage: 'groupinfo',
+      aliases: ['groupstats'],
       groupOnly: true,
       run: async ({ sock, from, reply }) => {
         const meta = await sock.groupMetadata(from);
@@ -191,9 +193,51 @@ export default {
         );
       },
     },
+    getgroupdesc: {
+      description: 'Show the current group description',
+      usage: 'getgroupdesc',
+      aliases: ['getgdesc'],
+      groupOnly: true,
+      run: async ({ sock, from, reply }) => {
+        const meta = await sock.groupMetadata(from);
+        await reply(meta.desc || 'This group has no description.');
+      },
+    },
+    getgroupprofile: {
+      description: 'Show the group profile photo',
+      usage: 'getgroupprofile',
+      groupOnly: true,
+      run: async ({ sock, from, reply }) => {
+        try {
+          const url = await sock.profilePictureUrl(from, 'image');
+          await sock.sendMessage(from, { image: { url }, caption: 'Group profile photo' });
+        } catch {
+          await reply('Could not retrieve the group profile photo right now.');
+        }
+      },
+    },
+    setgroupprofile: {
+      description: 'Set the group profile photo from a replied-to image',
+      usage: 'setgroupprofile (reply to an image)',
+      adminOnly: true,
+      groupOnly: true,
+      run: async ({ sock, from, msg, reply }) => {
+        const quoted = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+        const image = quoted?.imageMessage || msg.message?.imageMessage;
+        if (!image) return reply('Reply to an image with .setgroupprofile.');
+        if (Number(image.fileLength || 0) > 5 * 1024 * 1024) {
+          return reply('The group profile image must be 5 MB or smaller.');
+        }
+        const message = quoted ? { imageMessage: image } : msg.message;
+        const buffer = await sock.downloadMediaMessage({ message, key: msg.key });
+        await sock.updateProfilePicture(from, buffer);
+        await reply('Group profile photo updated.');
+      },
+    },
     groupname: {
       description: 'Rename the group',
       usage: 'groupname <new name>',
+      aliases: ['setgname'],
       adminOnly: true,
       groupOnly: true,
       run: async ({ sock, from, reply, query }) => {
@@ -205,7 +249,7 @@ export default {
     groupdesc: {
       description: 'Change the group description',
       usage: 'groupdesc <text>',
-      aliases: ['setdesc'],
+      aliases: ['setdesc', 'setgdesc'],
       adminOnly: true,
       groupOnly: true,
       run: async ({ sock, from, reply, query }) => {
@@ -237,7 +281,7 @@ export default {
     resetlink: {
       description: 'Generate a fresh invite link',
       usage: 'resetlink',
-      aliases: ['revoke'],
+      aliases: ['revoke', 'revokelink'],
       adminOnly: true,
       groupOnly: true,
       run: async ({ sock, from, reply }) => {
@@ -248,6 +292,7 @@ export default {
     link: {
       description: 'Show the current group invite link',
       usage: 'link',
+      aliases: ['grouplink'],
       adminOnly: true,
       groupOnly: true,
       run: async ({ sock, from, reply }) => {
@@ -272,6 +317,7 @@ export default {
     listadmins: {
       description: 'List the group admins',
       usage: 'listadmins',
+      aliases: ['staff'],
       groupOnly: true,
       run: async ({ sock, from, reply }) => {
         const meta = await sock.groupMetadata(from);

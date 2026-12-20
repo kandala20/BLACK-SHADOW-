@@ -30,6 +30,7 @@ export default {
     setname: {
       description: 'Change the bot display name',
       usage: 'setname <name>',
+      aliases: ['setbotname'],
       ownerOnly: true,
       run: async ({ reply, query }) => {
         if (!query) return reply('Usage: setname BLACK SHADOW');
@@ -43,6 +44,49 @@ export default {
       usage: 'setowner',
       ownerOnly: true,
       run: async ({ reply }) => reply(`Owner numbers:\n${config.ownerNumbers.join('\n')}`),
+    },
+    setownername: {
+      description: 'Change the displayed owner name',
+      usage: 'setownername <name>',
+      ownerOnly: true,
+      run: async ({ reply, query }) => {
+        if (!query || query.length > 80) return reply('Usage: setownername <name> (maximum 80 characters)');
+        config.ownerName = query;
+        setSetting('ownerName', query);
+        await reply(`Owner name set to ${query}.`);
+      },
+    },
+    settimezone: {
+      description: 'Set the bot timezone',
+      usage: 'settimezone <IANA timezone>',
+      ownerOnly: true,
+      run: async ({ reply, query }) => {
+        if (!query) return reply('Usage: settimezone Africa/Nairobi');
+        try {
+          new Intl.DateTimeFormat('en', { timeZone: query });
+        } catch {
+          return reply('Invalid timezone. Use an IANA timezone such as Africa/Nairobi.');
+        }
+        config.timezone = query;
+        setSetting('timezone', query);
+        await reply(`Timezone set to ${query}.`);
+      },
+    },
+    getsettings: {
+      description: 'Show non-secret bot settings',
+      usage: 'getsettings',
+      ownerOnly: true,
+      run: async ({ reply }) => {
+        const settings = getSettings();
+        reply([
+          `Name: ${settings.botName || config.botName}`,
+          `Mode: ${settings.mode || config.mode}`,
+          `Prefix: ${settings.prefix || config.prefix}`,
+          `Timezone: ${settings.timezone || config.timezone}`,
+          `Auto-read: ${(settings.autoRead ?? config.autoRead) ? 'on' : 'off'}`,
+          `Auto-typing: ${(settings.autoTyping ?? config.autoTyping) ? 'on' : 'off'}`,
+        ].join('\n'));
+      },
     },
     broadcast: {
       description: 'Send an announcement only to chats that explicitly opted in',
@@ -109,6 +153,7 @@ export default {
     autoread: {
       description: 'Toggle automatic read receipts',
       usage: 'autoread on|off',
+      aliases: ['readreceipts'],
       ownerOnly: true,
       run: async ({ reply, args }) => {
         const on = args[0] !== 'off';
@@ -144,6 +189,24 @@ export default {
         if (!query) return reply('Usage: setbio <text>');
         await sock.updateProfileStatus(query);
         reply('Profile bio updated.');
+      },
+    },
+    setprofile: {
+      description: 'Set the bot profile photo from a replied-to image',
+      usage: 'setprofile (reply to an image)',
+      aliases: ['setbotpp'],
+      ownerOnly: true,
+      run: async ({ sock, msg, reply }) => {
+        const quoted = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+        const image = quoted?.imageMessage || msg.message?.imageMessage;
+        if (!image) return reply('Reply to an image with .setprofile.');
+        if (Number(image.fileLength || 0) > 5 * 1024 * 1024) {
+          return reply('The profile image must be 5 MB or smaller.');
+        }
+        const message = quoted ? { imageMessage: image } : msg.message;
+        const buffer = await sock.downloadMediaMessage({ message, key: msg.key });
+        await sock.updateProfilePicture(sock.user.id, buffer);
+        await reply('Bot profile photo updated.');
       },
     },
     setstatus: {
